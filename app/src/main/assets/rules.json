@@ -1,0 +1,93 @@
+{
+  "version": "1.0.0",
+  "economy": {
+    "startingCoins": 5000000,
+    "minBuyIn": 1000000,
+    "maxBuyIn": 10000000,
+    "referralRewardCoins": 1000000,
+    "inviteeBonusCoins": 500000,
+    "virtualOnly": true
+  },
+  "tableStakes": [
+    {
+      "id": "barkada",
+      "label": "Barkada Table",
+      "stakePerPoint": 10000,
+      "minBuyIn": 1000000,
+      "maxBuyIn": 3000000,
+      "tayaBySeat": [100000, 150000, 200000, 250000]
+    },
+    {
+      "id": "dalampasigan",
+      "label": "Dalampasigan",
+      "stakePerPoint": 25000,
+      "minBuyIn": 2000000,
+      "maxBuyIn": 6000000,
+      "tayaBySeat": [200000, 300000, 400000, 500000]
+    },
+    {
+      "id": "alta_mesa",
+      "label": "Alta Mesa",
+      "stakePerPoint": 50000,
+      "minBuyIn": 5000000,
+      "maxBuyIn": 10000000,
+      "tayaBySeat": [400000, 600000, 800000, 1000000]
+    }
+  ],
+  "deck": {
+    "standard52NoJokers": true,
+    "aceHighForFirstThree": true,
+    "firstThreeSuitOrder": ["CLUBS", "DIAMONDS", "HEARTS", "SPADES"],
+    "rankPoints": {
+      "ACE": 1,
+      "TWO": 2,
+      "THREE": 3,
+      "FOUR": 4,
+      "FIVE": 5,
+      "SIX": 6,
+      "SEVEN": 7,
+      "EIGHT": 8,
+      "NINE": 9,
+      "TEN": 10,
+      "JACK": 10,
+      "QUEEN": 10,
+      "KING": 10
+    }
+  },
+  "gameplay": {
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "handSize": 12,
+    "dealerExtraCards": 1,
+    "minMeldSize": 3,
+    "allowSets": true,
+    "allowRuns": true,
+    "allowSapaw": true,
+    "sapawLocksFightForTurns": 1,
+    "maxFightPointsThreshold": 15,
+    "turnTimerSeconds": 25,
+    "reconnectWindowSeconds": 60,
+    "allowAutoPlayAfterDisconnect": true,
+    "winByTongitsMultiplier": 2,
+    "winByFightMultiplier": 1,
+    "winByDeckOutMultiplier": 1
+  },
+  "ai": {
+    "minDelayMs": 600,
+    "maxDelayMs": 1800,
+    "easyRandomDiscardChance": 0.45,
+    "mediumSafeDiscardWeight": 0.75,
+    "hardFightEvThreshold": 0.58
+  },
+  "profanityFilter": [
+    "gago",
+    "puta",
+    "tanga",
+    "bobo",
+    "ulol",
+    "damn",
+    "fuck",
+    "shit",
+    "bitch"
+  ]
+}

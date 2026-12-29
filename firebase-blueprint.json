@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile storing virtual coin balance, avatar selection, referral code, and stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the profile owner." },
+        "displayName": { "type": "string", "description": "Player table display name (2-16 chars, profanity-filtered)." },
+        "avatarKey": { "type": "string", "enum": ["lola", "kuya", "ate", "custom"] },
+        "avatarUri": { "type": "string", "description": "Optional profile photo URI or storage URL." },
+        "coins": { "type": "integer", "description": "Virtual coin balance (no real-money value)." },
+        "referralCode": { "type": "string", "description": "Unique shareable referral code." },
+        "referredBy": { "type": "string", "description": "Optional referral code used during onboarding." },
+        "profileCompleted": { "type": "boolean", "description": "Whether initial display name and avatar setup completed." },
+        "gamesPlayed": { "type": "integer" },
+        "gamesWon": { "type": "integer" },
+        "tongitsWins": { "type": "integer" },
+        "invitesCompleted": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "avatarKey", "coins", "referralCode", "profileCompleted", "gamesPlayed", "gamesWon", "tongitsWins", "invitesCompleted", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Tracks Invite & Earn referral reward progress per invited friend.",
+      "type": "object",
+      "properties": {
+        "inviteeLabel": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "REWARDED"] },
+        "rewardCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["inviteeLabel", "referralCode", "status", "rewardCoins", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Online multiplayer Tong-its room lobby metadata keyed by 6-character room code.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "tableId": { "type": "string" },
+        "tableName": { "type": "string" },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED"] },
+        "maxPlayers": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "potCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["roomCode", "hostUid", "hostName", "tableId", "tableName", "status", "maxPlayers", "memberUids", "potCoins", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile isolated strictly to the authenticated owner."
+    },
+    "/users/{userId}/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Invite & Earn referral tracking subcollection owned by the referrer."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Online Tong-its room metadata keyed by 6-character room code."
+    }
+  }
+}

@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 16 &&
+             data.avatarKey in ['lola', 'kuya', 'ate', 'custom'] &&
+             (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 500)) &&
+             data.coins is int && data.coins >= 0 && data.coins <= 500000000 &&
+             data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 12 &&
+             (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 12)) &&
+             data.profileCompleted is bool &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 &&
+             data.gamesWon is int && data.gamesWon >= 0 &&
+             data.tongitsWins is int && data.tongitsWins >= 0 &&
+             data.invitesCompleted is int && data.invitesCompleted >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReferralRecord(data) {
+      return data.inviteeLabel is string && data.inviteeLabel.size() >= 2 && data.inviteeLabel.size() <= 30 &&
+             data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 12 &&
+             data.status in ['PENDING', 'REWARDED'] &&
+             data.rewardCoins is int && data.rewardCoins >= 0 && data.rewardCoins <= 5000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGameRoom(data) {
+      return data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]{6}$') &&
+             data.hostUid is string && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 16 &&
+             data.tableId is string && data.tableId.size() >= 1 && data.tableId.size() <= 40 &&
+             data.tableName is string && data.tableName.size() >= 1 && data.tableName.size() <= 40 &&
+             data.status in ['WAITING', 'PLAYING', 'FINISHED'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.potCoins is int && data.potCoins >= 0 && data.potCoins <= 40000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarKey', 'coins',
+                         'referralCode', 'profileCompleted', 'gamesPlayed',
+                         'gamesWon', 'tongitsWins', 'invitesCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarKey', 'avatarUri', 'coins',
+                         'referralCode', 'referredBy', 'profileCompleted', 'gamesPlayed',
+                         'gamesWon', 'tongitsWins', 'invitesCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().referralCode == existing().referralCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarKey', 'avatarUri', 'coins',
+                         'referredBy', 'profileCompleted', 'gamesPlayed',
+                         'gamesWon', 'tongitsWins', 'invitesCompleted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /referrals/{referralId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(referralId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(referralId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['inviteeLabel', 'referralCode', 'status', 'rewardCoins', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['inviteeLabel', 'referralCode', 'status', 'rewardCoins', 'createdAt', 'updatedAt']) &&
+                         isValidReferralRecord(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(referralId) &&
+                         request.auth.uid == userId &&
+                         isValidReferralRecord(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().referralCode == existing().referralCode &&
+                         existing().status != 'REWARDED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rewardCoins', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(referralId) && request.auth.uid == userId;
+      }
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().roomCode == roomId &&
+                       incoming().status == 'WAITING' &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll([
+                         'roomCode', 'hostUid', 'hostName', 'tableId', 'tableName',
+                         'status', 'maxPlayers', 'memberUids', 'potCoins', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomCode', 'hostUid', 'hostName', 'tableId', 'tableName',
+                         'status', 'maxPlayers', 'memberUids', 'potCoins', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGameRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidGameRoom(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Host updates room status, table config, or pot
+                         (existing().hostUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'potCoins', 'tableId', 'tableName', 'maxPlayers', 'memberUids', 'updatedAt'])) ||
+                         // Joining player adds only themselves while WAITING
+                         (existing().status == 'WAITING' &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'potCoins', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostUid == request.auth.uid;
+    }
+  }
+}

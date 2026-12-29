@@ -1,0 +1,6 @@
+{
+  "name": "TONG-ITS TA",
+  "description": "Mobile Tong-its card game with AI practice, online rooms, LAN hotspot multiplayer, virtual coins, First Three turn order, Taya stakes, and referrals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">TONG-ITS TA</string>
+    <string name="tagline">Sunlit beachside Tong-its with barkada, LAN, and smart AI</string>
+    <string name="virtual_coins_notice">Virtual coins only. No real-money gambling, deposits, or cash-outs.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="action_drop">DROP</string>
+    <string name="action_draw">DRAW</string>
+    <string name="action_fight">FIGHT</string>
+    <string name="action_sapaw">SAPAW</string>
+    <string name="action_group">GROUP</string>
+    <string name="action_sort">Sort</string>
+</resources>
